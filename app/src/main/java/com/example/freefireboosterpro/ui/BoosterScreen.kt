@@ -124,6 +124,8 @@ fun BoosterScreen(
         }
         when (selectedTab) {
             0 -> {
+                item { FpsCalculatorCard(state.refreshRateHz) }
+                item { RealChecklistCard(state.refreshRateHz) }
                 item { HudCard(state.overlayPermissionGranted, state.overlayRunning, !state.isBusy, onToggleOverlay, onOpenOverlayPermission) }
                 item { HudSettingsCard(state.overlayConfig, !state.isBusy, onHudOpacityChanged, onHudScaleChanged, onHudMetricChanged) }
                 item { UpdateCard(onOpenUpdates) }
@@ -188,6 +190,64 @@ private fun TopBar(onOpenUpdates: () -> Unit) {
             }
         }
         TextButton(onClick = onOpenUpdates) { Text("Actualizar", color = Coral, fontWeight = FontWeight.Bold) }
+    }
+}
+
+@Composable
+private fun FpsCalculatorCard(refreshRate: Int) {
+    var hz by remember { mutableStateOf(refreshRate.coerceIn(60, 144)) }
+    var baseFps by remember { mutableStateOf(30f) }
+    val boosted = (baseFps + 24f).toInt().coerceAtMost(hz)
+    val baseFrame = if (baseFps > 0) 1000f / baseFps else 0f
+    val boostedFrame = if (boosted > 0) 1000f / boosted else 0f
+    BoosterCard {
+        SectionHeader("CALCULADORA FPS REAL", "PANTALLA ${hz}HZ", Coral)
+        Text("El techo de FPS lo marca la frecuencia de tu pantalla. Usa esta referencia antes de aplicar ajustes.", color = Muted, fontSize = 12.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(60, 90, 120, 144).forEach { value ->
+                Button(onClick = { hz = value }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (hz == value) Coral else PanelSoft, contentColor = if (hz == value) Ink else Cream), shape = RoundedCornerShape(12.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 10.dp, horizontal = 4.dp)) { Text("${value}Hz", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+            }
+        }
+        Text("FPS base: ${baseFps.toInt()}", color = Cream, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Slider(value = baseFps, onValueChange = { baseFps = it }, valueRange = 15f..hz.toFloat(), colors = SliderDefaults.colors(thumbColor = Coral, activeTrackColor = Coral))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetricTile("BASE", "${baseFps.toInt()} FPS", "${"%.1f".format(baseFrame)}ms")
+            MetricTile("CON BOOST", "$boosted FPS", "${"%.1f".format(boostedFrame)}ms")
+            MetricTile("TECHO", "$hz FPS", "${"%.1f".format(1000f / hz)}ms")
+        }
+    }
+}
+
+@Composable
+private fun MetricTile(label: String, value: String, detail: String) {
+    Column(Modifier.width(104.dp).background(PanelRaised, RoundedCornerShape(14.dp)).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Text(value, color = Coral, fontSize = 17.sp, fontWeight = FontWeight.Black)
+        Text(detail, color = Muted, fontSize = 10.sp)
+    }
+}
+
+@Composable
+private fun RealChecklistCard(refreshRate: Int) {
+    val steps = listOf(
+        "Comprobar la frecuencia de pantalla (${refreshRate}Hz)",
+        "Vincular Shizuku y conceder solo el permiso necesario",
+        "Aplicar animaciones 0.5x y verificar que respondan",
+        "Activar el HUD y elegir las métricas visibles",
+        "Lanzar el juego desde Game Launcher y comparar FPS"
+    )
+    var completed by remember { mutableStateOf(setOf<Int>()) }
+    BoosterCard {
+        SectionHeader("GUÍA REAL PASO A PASO", "${completed.size}/${steps.size}", if (completed.size == steps.size) Success else Coral)
+        Text("Marca cada paso desde el teléfono. No modifica archivos del juego.", color = Muted, fontSize = 12.sp)
+        steps.forEachIndexed { index, step ->
+            val done = index in completed
+            Row(Modifier.fillMaxWidth().background(if (done) Coral.copy(alpha = .10f) else PanelRaised, RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Button(onClick = { completed = if (done) completed - index else completed + index }, modifier = Modifier.size(32.dp), shape = RoundedCornerShape(10.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp), colors = ButtonDefaults.buttonColors(containerColor = if (done) Coral else PanelSoft, contentColor = if (done) Ink else Cream)) { Text(if (done) "✓" else "${index + 1}", fontWeight = FontWeight.Black) }
+                Spacer(Modifier.width(10.dp))
+                Text(step, color = if (done) Coral else Cream, fontSize = 12.sp, fontWeight = if (done) FontWeight.Bold else FontWeight.Normal)
+            }
+        }
     }
 }
 

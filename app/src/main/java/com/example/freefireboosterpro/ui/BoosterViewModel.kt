@@ -35,6 +35,7 @@ enum class GraphicsProfile(val title: String, val subtitle: String) {
 
 data class BoosterUiState(
     val dpi: Float = 420f,
+    val refreshRateHz: Int = 60,
     val instantAnimations: Boolean = false,
     val secureSettingsGranted: Boolean = false,
     val overlayPermissionGranted: Boolean = false,
@@ -73,7 +74,10 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun refreshPermission() {
+        val refreshRate = app.getSystemService(android.view.WindowManager::class.java)
+            ?.defaultDisplay?.refreshRate?.toInt()?.coerceAtLeast(60) ?: 60
         _uiState.value = _uiState.value.copy(
+            refreshRateHz = refreshRate,
             secureSettingsGranted = optimizer.hasWriteSecureSettings(),
             overlayPermissionGranted = Settings.canDrawOverlays(app),
             overlayRunning = FpsOverlayService.isRunning(),
