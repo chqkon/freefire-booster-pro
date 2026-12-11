@@ -96,7 +96,9 @@ fun BoosterScreen(
     onHudMetricChanged: (String, Boolean) -> Unit,
     onRequestShizuku: () -> Unit,
     onRefreshShizuku: () -> Unit,
-    onOpenUpdates: () -> Unit
+    onOpenUpdates: () -> Unit,
+    onDnsChanged: (DnsPreset) -> Unit,
+    onRefreshRateChanged: (Int) -> Unit
 ) {
     var selectedTab by remember { mutableStateOf(0) }
     val tabs = listOf("Medidor", "Game Space", "Sistema")
@@ -134,6 +136,7 @@ fun BoosterScreen(
                 item { AppLauncherCard(state.installedApps, onRefreshApps, onLaunchApp) }
                 item { GameModeCard(state.gameModeActive, state.usageAccessGranted, onOpenUsageAccess) }
                 item { GraphicsProfileCard(state.graphicsProfile, onGraphicsProfileChanged) }
+                item { TurboLabCard(state.refreshRateHz, state.selectedRefreshRate, state.dnsPreset, !state.isBusy, onDnsChanged, onRefreshRateChanged) }
                 item { DpiSliderCard(state.dpi, !state.isBusy, onDpiChanged, onApplyDpi) }
                 item { AnimationToggleCard((state.secureSettingsGranted || state.shizuku.permissionGranted) && !state.isBusy, state.instantAnimations, onAnimationsChanged) }
                 item { BoostButton(!state.isBusy, onBoost) }
@@ -141,6 +144,7 @@ fun BoosterScreen(
             else -> {
                 item { ShizukuCard(state.shizuku, !state.isBusy, onRequestShizuku, onRefreshShizuku) }
                 item { PermissionCard(state.secureSettingsGranted, state.shizuku.permissionGranted, onRefreshPermission, onOpenDeveloperOptions) }
+                item { TurboLabCard(state.refreshRateHz, state.selectedRefreshRate, state.dnsPreset, !state.isBusy, onDnsChanged, onRefreshRateChanged) }
                 item { UpdateCard(onOpenUpdates) }
             }
         }
@@ -214,6 +218,37 @@ private fun FpsCalculatorCard(refreshRate: Int) {
             MetricTile("BASE", "${baseFps.toInt()} FPS", "${"%.1f".format(baseFrame)}ms")
             MetricTile("CON BOOST", "$boosted FPS", "${"%.1f".format(boostedFrame)}ms")
             MetricTile("TECHO", "$hz FPS", "${"%.1f".format(1000f / hz)}ms")
+        }
+    }
+}
+
+@Composable
+private fun TurboLabCard(
+    deviceHz: Int,
+    selectedHz: Int,
+    dns: DnsPreset,
+    enabled: Boolean,
+    onDnsChanged: (DnsPreset) -> Unit,
+    onRefreshRateChanged: (Int) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    BoosterCard {
+        ExpandableHeader("TURBO LAB", "Refresco y DNS privado", expanded) { expanded = !expanded }
+        if (expanded) {
+            Text("FRECUENCIA DE PANTALLA", color = Coral, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text("Detectado: ${deviceHz}Hz · Android puede limitar el resultado", color = Muted, fontSize = 12.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(60, 90, 120, 144).forEach { hz ->
+                    Button(onClick = { onRefreshRateChanged(hz) }, enabled = enabled, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (selectedHz == hz) Coral else PanelSoft, contentColor = if (selectedHz == hz) Ink else Cream), shape = RoundedCornerShape(12.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp, vertical = 10.dp)) { Text("${hz}Hz", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                }
+            }
+            Text("DNS PRIVADO", color = Coral, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text("No reduce mágicamente el ping; puede mejorar resolución y estabilidad según tu red.", color = Muted, fontSize = 12.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                DnsPreset.values().forEach { preset ->
+                    Button(onClick = { onDnsChanged(preset) }, enabled = enabled, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (dns == preset) Coral else PanelSoft, contentColor = if (dns == preset) Ink else Cream), shape = RoundedCornerShape(12.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp, vertical = 9.dp)) { Text(preset.title, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+            }
         }
     }
 }

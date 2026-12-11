@@ -140,6 +140,39 @@ class SystemOptimizer(context: Context) {
         }.getOrElse { OptimizerResult.Failure("Vincula Shizuku para limpiar procesos de otras apps") }
     }
 
+    suspend fun setPrivateDns(hostname: String?): OptimizerResult = withContext(Dispatchers.IO) {
+        if (!ShizukuAccess.status().permissionGranted) {
+            return@withContext OptimizerResult.Failure("Autoriza Shizuku para cambiar el DNS privado")
+        }
+        val commands = if (hostname == null) {
+            listOf(arrayOf("settings", "put", "global", "private_dns_mode", "off"))
+        } else {
+            listOf(
+                arrayOf("settings", "put", "global", "private_dns_mode", "hostname"),
+                arrayOf("settings", "put", "global", "private_dns_specifier", hostname)
+            )
+        }
+        commands.forEach { command ->
+            if (runShizukuCommand(*command).exitCode != 0) {
+                return@withContext OptimizerResult.Failure("Android rechazó el DNS privado")
+            }
+        }
+        OptimizerResult.Success(if (hostname == null) "DNS privado desactivado" else "DNS privado aplicado: $hostname")
+    }
+
+    suspend fun setRefreshRate(hz: Int): OptimizerResult = withContext(Dispatchers.IO) {
+        if (hz !in 60..144) return@withContext OptimizerResult.Failure("Frecuencia no compatible")
+        if (!ShizukuAccess.status().permissionGranted) {
+            return@withContext OptimizerResult.Failure("Autoriza Shizuku para ajustar la frecuencia")
+        }
+        listOf("peak_refresh_rate", "min_refresh_rate").forEach { key ->
+            if (runShizukuCommand("settings", "put", "system", key, hz.toString()).exitCode != 0) {
+                return@withContext OptimizerResult.Failure("No se pudo aplicar ${hz}Hz")
+            }
+        }
+        OptimizerResult.Success("Frecuencia solicitada: ${hz}Hz; el fabricante puede limitarla")
+    }
+
     private suspend fun runShizukuCommand(vararg command: String): CommandResult {
         val result = ShizukuCommandRunner.execute(arrayOf(*command))
         return CommandResult(result.exitCode, result.output)

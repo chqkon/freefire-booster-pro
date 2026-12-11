@@ -33,9 +33,18 @@ enum class GraphicsProfile(val title: String, val subtitle: String) {
     QUALITY("Calidad", "Prioriza imagen y efectos visuales")
 }
 
+enum class DnsPreset(val title: String, val hostname: String?) {
+    OFF("Automático", null),
+    CLOUDFLARE("Cloudflare", "one.one.one.one"),
+    GOOGLE("Google", "dns.google"),
+    QUAD9("Quad9", "dns.quad9.net")
+}
+
 data class BoosterUiState(
     val dpi: Float = 420f,
     val refreshRateHz: Int = 60,
+    val selectedRefreshRate: Int = 60,
+    val dnsPreset: DnsPreset = DnsPreset.OFF,
     val instantAnimations: Boolean = false,
     val secureSettingsGranted: Boolean = false,
     val overlayPermissionGranted: Boolean = false,
@@ -70,6 +79,20 @@ class BoosterViewModel(application: Application) : AndroidViewModel(application)
         _uiState.value = _uiState.value.copy(
             graphicsProfile = profile,
             status = "Perfil ${profile.title} seleccionado; confirma los gráficos dentro del juego"
+        )
+    }
+
+    fun applyDns(preset: DnsPreset) {
+        runOperation(
+            operation = { optimizer.setPrivateDns(preset.hostname) },
+            onSuccess = { if (it is OptimizerResult.Success) _uiState.value = _uiState.value.copy(dnsPreset = preset) }
+        )
+    }
+
+    fun applyRefreshRate(hz: Int) {
+        runOperation(
+            operation = { optimizer.setRefreshRate(hz) },
+            onSuccess = { if (it is OptimizerResult.Success) _uiState.value = _uiState.value.copy(selectedRefreshRate = hz) }
         )
     }
 

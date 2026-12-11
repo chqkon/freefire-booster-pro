@@ -53,7 +53,9 @@ class MainActivity : ComponentActivity() {
                     },
                     onRequestShizuku = viewModel::requestShizukuPermission,
                     onRefreshShizuku = viewModel::refreshShizuku,
-                    onOpenUpdates = ::openUpdates
+                    onOpenUpdates = ::openUpdates,
+                    onDnsChanged = viewModel::applyDns,
+                    onRefreshRateChanged = viewModel::applyRefreshRate
                 )
             }
         }
