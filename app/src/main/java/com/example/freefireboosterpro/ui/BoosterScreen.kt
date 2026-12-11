@@ -96,6 +96,7 @@ fun BoosterScreen(
     onHudMetricChanged: (String, Boolean) -> Unit,
     onRequestShizuku: () -> Unit,
     onRefreshShizuku: () -> Unit,
+    onOpenShizuku: () -> Unit,
     onOpenUpdates: () -> Unit,
     onDnsChanged: (DnsPreset) -> Unit,
     onRefreshRateChanged: (Int) -> Unit
@@ -142,7 +143,7 @@ fun BoosterScreen(
                 item { BoostButton(!state.isBusy, onBoost) }
             }
             else -> {
-                item { ShizukuCard(state.shizuku, !state.isBusy, onRequestShizuku, onRefreshShizuku) }
+                item { ShizukuCard(state.shizuku, !state.isBusy, onRequestShizuku, onRefreshShizuku, onOpenShizuku) }
                 item { PermissionCard(state.secureSettingsGranted, state.shizuku.permissionGranted, onRefreshPermission, onOpenDeveloperOptions) }
                 item { TurboLabCard(state.refreshRateHz, state.selectedRefreshRate, state.dnsPreset, !state.isBusy, onDnsChanged, onRefreshRateChanged) }
                 item { UpdateCard(onOpenUpdates) }
@@ -454,12 +455,35 @@ private fun BoostButton(enabled: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ShizukuCard(shizuku: ShizukuStatus, enabled: Boolean, onRequest: () -> Unit, onRefresh: () -> Unit) {
+private fun ShizukuCard(
+    shizuku: ShizukuStatus,
+    enabled: Boolean,
+    onRequest: () -> Unit,
+    onRefresh: () -> Unit,
+    onOpenShizuku: () -> Unit
+) {
     BoosterCard {
-        SectionHeader("SHIZUKU", if (shizuku.permissionGranted) "CONECTADO" else "OPCIONAL", if (shizuku.permissionGranted) Success else Coral)
+        SectionHeader(
+            "SHIZUKU",
+            if (shizuku.permissionGranted) "CONECTADO" else if (shizuku.available) "LISTO PARA VINCULAR" else "REQUIERE INICIO",
+            if (shizuku.permissionGranted) Success else Coral
+        )
         Text(shizuku.mode, color = Muted)
-        Text("Permite ajustes del sistema sin root ni computadora, siempre con tu aprobación.", color = Muted, fontSize = 12.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = onRequest, enabled = enabled && shizuku.available && !shizuku.permissionGranted, colors = ButtonDefaults.buttonColors(containerColor = Coral, contentColor = Ink)) { Text(if (shizuku.available) "VINCULAR" else "NO DISPONIBLE") }; TextButton(onClick = onRefresh, enabled = enabled) { Text("Comprobar", color = Coral) } }
+        Text(
+            if (!shizuku.available) "1) Abre Shizuku y pulsa Iniciar mediante depuración inalámbrica. Luego vuelve aquí."
+            else if (!shizuku.permissionGranted) "2) Pulsa Vincular y aprueba el permiso en Shizuku. No requiere root."
+            else "Permiso autorizado. Ya puedes usar los ajustes compatibles con Android.",
+            color = Muted,
+            fontSize = 12.sp
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = if (!shizuku.available) onOpenShizuku else onRequest,
+                enabled = enabled && !shizuku.permissionGranted,
+                colors = ButtonDefaults.buttonColors(containerColor = Coral, contentColor = Ink)
+            ) { Text(if (!shizuku.available) "ABRIR SHIZUKU" else "VINCULAR") }
+            TextButton(onClick = onRefresh, enabled = enabled) { Text("Comprobar", color = Coral) }
+        }
     }
 }
 

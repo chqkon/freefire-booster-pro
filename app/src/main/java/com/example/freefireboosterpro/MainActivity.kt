@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
                     },
                     onRequestShizuku = viewModel::requestShizukuPermission,
                     onRefreshShizuku = viewModel::refreshShizuku,
+                    onOpenShizuku = ::openShizuku,
                     onOpenUpdates = ::openUpdates,
                     onDnsChanged = viewModel::applyDns,
                     onRefreshRateChanged = viewModel::applyRefreshRate
@@ -89,6 +90,20 @@ class MainActivity : ComponentActivity() {
 
     private fun openUsageAccess() {
         startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+    }
+
+    private fun openShizuku() {
+        val launchIntent = packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
+        if (launchIntent != null) {
+            startActivity(launchIntent)
+        } else {
+            startActivity(
+                Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api")
+                )
+            )
+        }
     }
 
     private fun openUpdates() {
