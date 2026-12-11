@@ -5,6 +5,7 @@ import com.example.freefireboosterpro.overlay.OverlayConfig
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,16 +49,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 
-private val Ink = Color(0xFF160C0C)
-private val Panel = Color(0xFF241313)
-private val PanelRaised = Color(0xFF321B18)
-private val PanelSoft = Color(0xFF40231F)
-private val Coral = Color(0xFFFFB0A7)
-private val CoralStrong = Color(0xFFE86C5E)
-private val Cream = Color(0xFFFFF3F0)
-private val Muted = Color(0xFFC5AAA5)
-private val Line = Color(0xFF73534D)
-private val Success = Color(0xFF8DDA91)
+private val Ink = Color(0xFF070A12)
+private val Panel = Color(0xFF101827)
+private val PanelRaised = Color(0xFF172338)
+private val PanelSoft = Color(0xFF20304A)
+private val Coral = Color(0xFF61E8FF)
+private val CoralStrong = Color(0xFFE84DCE)
+private val Cream = Color(0xFFF3F8FF)
+private val Muted = Color(0xFF91A5BE)
+private val Line = Color(0xFF31506D)
+private val Success = Color(0xFF72F6B2)
 
 @Composable
 fun BoosterTheme(content: @Composable () -> Unit) {
@@ -105,7 +106,9 @@ fun BoosterScreen(
     val tabs = listOf("Medidor", "Game Space", "Sistema")
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(Ink).padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Ink, Color(0xFF0A1020), Ink))
+        ).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { TopBar(onOpenUpdates) }
@@ -179,22 +182,32 @@ fun BoosterScreen(
 
 @Composable
 private fun TopBar(onOpenUpdates: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+    Column(
+        Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 4.dp)
+            .background(
+                Brush.horizontalGradient(listOf(Color(0xFF152B4A), Color(0xFF241534))),
+                RoundedCornerShape(24.dp)
+            ).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(42.dp).background(CoralStrong, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-                Text("⌁", color = Cream, fontSize = 28.sp, fontWeight = FontWeight.Black)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(48.dp).background(CoralStrong, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                    Text("⚡", color = Cream, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text("BOOST CENTER", color = Cream, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                    Text("FREE FIRE PERFORMANCE LAB", color = Coral, fontSize = 10.sp, letterSpacing = 1.sp)
+                }
             }
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text("FPS BOOSTER", color = Cream, fontSize = 21.sp, fontWeight = FontWeight.Black)
-                Text("LIVE PERFORMANCE TOOL", color = Muted, fontSize = 11.sp, letterSpacing = 1.sp)
-            }
+            TextButton(onClick = onOpenUpdates) { Text("v1.0", color = Coral, fontWeight = FontWeight.Bold) }
         }
-        TextButton(onClick = onOpenUpdates) { Text("Actualizar", color = Coral, fontWeight = FontWeight.Bold) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetricTile("STATUS", "READY", "Shizuku")
+            MetricTile("MODE", "GAME", "Control")
+            MetricTile("SAFE", "100%", "No game files")
+        }
     }
 }
 
@@ -240,7 +253,7 @@ private fun TurboLabCard(
             Text("Detectado: ${deviceHz}Hz · Android puede limitar el resultado", color = Muted, fontSize = 12.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(60, 90, 120, 144).forEach { hz ->
-                    Button(onClick = { onRefreshRateChanged(hz) }, enabled = enabled, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (selectedHz == hz) Coral else PanelSoft, contentColor = if (selectedHz == hz) Ink else Cream), shape = RoundedCornerShape(12.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp, vertical = 10.dp)) { Text("${hz}Hz", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                    Button(onClick = { onRefreshRateChanged(hz) }, enabled = enabled && hz <= deviceHz, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (selectedHz == hz) Coral else PanelSoft, contentColor = if (selectedHz == hz) Ink else Cream, disabledContainerColor = Panel.copy(alpha = .45f), disabledContentColor = Muted), shape = RoundedCornerShape(12.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp, vertical = 10.dp)) { Text("${hz}Hz", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                 }
             }
             Text("DNS PRIVADO", color = Coral, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -521,7 +534,7 @@ private fun ExpandableHeader(title: String, subtitle: String, expanded: Boolean,
 
 @Composable
 private fun BoosterCard(content: @Composable () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth().animateContentSize(), shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, Line.copy(alpha = .65f)), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = Panel.copy(alpha = .96f)), modifier = Modifier.fillMaxWidth().animateContentSize(), shape = RoundedCornerShape(24.dp), border = BorderStroke(1.dp, Line.copy(alpha = .75f)), elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
     }
 }

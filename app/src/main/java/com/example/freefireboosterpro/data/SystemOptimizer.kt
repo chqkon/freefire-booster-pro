@@ -165,12 +165,30 @@ class SystemOptimizer(context: Context) {
         if (!ShizukuAccess.status().permissionGranted) {
             return@withContext OptimizerResult.Failure("Autoriza Shizuku para ajustar la frecuencia")
         }
+        val value = "${hz}.0"
+        val errors = mutableListOf<String>()
         listOf("peak_refresh_rate", "min_refresh_rate").forEach { key ->
-            if (runShizukuCommand("settings", "put", "system", key, hz.toString()).exitCode != 0) {
-                return@withContext OptimizerResult.Failure("No se pudo aplicar ${hz}Hz")
+            val system = runShizukuCommand("settings", "put", "system", key, value)
+            val global = if (system.exitCode != 0) {
+                runShizukuCommand("settings", "put", "global", key, value)
+            } else null
+            val readSystem = runShizukuCommand("settings", "get", "system", key)
+            val readGlobal = runShizukuCommand("settings", "get", "global", key)
+            val applied = listOf(readSystem.output, readGlobal.output)
+                .map { it.trim().toFloatOrNull() }
+                .any { it != null && kotlin.math.abs(it - hz) < 0.1f }
+            if (!applied) {
+                val detail = listOf(system.output, global?.output, readSystem.output, readGlobal.output)
+                    .filterNotNull().map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString(" | ")
+                errors += "$key${if (detail.isNotEmpty()) ": $detail" else ""}"
             }
         }
-        OptimizerResult.Success("Frecuencia solicitada: ${hz}Hz; el fabricante puede limitarla")
+        if (errors.isNotEmpty()) {
+            return@withContext OptimizerResult.Failure(
+                "Android/fabricante no confirmó ${hz}Hz. Detalle: ${errors.joinToString("; ")}"
+            )
+        }
+        OptimizerResult.Success("Frecuencia ${hz}Hz aplicada y verificada; el fabricante puede limitarla en juegos")
     }
 
     private suspend fun runShizukuCommand(vararg command: String): CommandResult {
